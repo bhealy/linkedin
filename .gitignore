@@ -4,6 +4,7 @@ node_modules/
 profiles/
 test/fixtures/*.html
 scrape-state.json
+company-employees-*-state.json
 remove-connections-state.json
 remove-connections-results.json
 download-connections-state.json

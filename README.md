@@ -182,6 +182,19 @@ npm run scrape:sales:fresh
 
 Walks a keyword × geography grid in `search-plan.json`. Output: `sales-connections.csv` with status `sales` / `recruitment` / `sales_and_recruitment` / `not_target`. Skip this if you only want a full export, inbox search, and charts.
 
+### 4b. List a company's employees (optional)
+
+```bash
+npm run company:employees -- https://www.linkedin.com/company/flyzipline/
+npm run company:employees -- flyzipline --status
+npm run company:employees -- flyzipline --titles "engineer,operations,pilot" --geos us,uk
+npm run company:employees -- flyzipline --fresh
+```
+
+Looks up the company's numeric id from its page slug, then pages through LinkedIn people search filtered by current company (all network degrees). Output: `company-employees-<slug>.csv` with `name`, `title` (headline), `current_role`, `profile_url`, `search_id`. Progress is saved to `company-employees-<slug>-state.json`, so re-running resumes.
+
+People search stops at 25 pages per search. When a search hits that cap it is marked saturated; split it with `--titles` (comma-separated keywords) and/or `--geos` (ids from `search-plan.json`). Members outside your network that LinkedIn shows as "LinkedIn Member" have no profile link and are not listed. Pass `--company-id <id>` if the slug lookup fails.
+
 ### 5. Remove connections
 
 ```bash
@@ -239,6 +252,9 @@ Default visits experience, education, and skills (~30–45s). `--full-details` v
 | `lib/linkedin-auth.js` | Chrome launch, session, `LI_AT` injection |
 | `generate-connections-analytics.js` | Standalone analytics HTML generator |
 | `scrape-sales-connections.js` | Keyword × geography people-search scraper |
+| `scrape-company-employees.js` | Current-employee list for one company |
+| `company-employees-<slug>.csv` | Company employee output (gitignored) |
+| `company-employees-<slug>-state.json` | Company employee resume state (gitignored) |
 | `remove-connections.js` | Bulk removal script |
 | `scrape-profile.js` | Single-profile archive |
 | `search-plan.json` | Keyword × geography grid config |

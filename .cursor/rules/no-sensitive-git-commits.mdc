@@ -13,7 +13,7 @@ Never commit sensitive or personal data to git in this project — not on main, 
 - **Environment files**: `.env`, `.env.local`, or any file containing real credentials
 - **Browser session data**: `.linkedin-session/` (contains LinkedIn login cookies)
 - **Personal data exports**: `*.csv` (`connections.csv`, `sales-connections.csv`, etc.) and generated analytics pages (`connections-analytics.html`)
-- **Runtime state with personal data**: `scrape-state.json`, `download-connections-state.json`, `remove-connections-state.json`, `remove-connections-results.json`
+- **Runtime state with personal data**: `scrape-state.json`, `download-connections-state.json`, `remove-connections-state.json`, `remove-connections-results.json`, `company-employees-*-state.json`
 
 ## Never hardcode in source
 
