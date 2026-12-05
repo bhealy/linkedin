@@ -69,7 +69,7 @@ const queue = buildCompanySearchQueue({ titles: ['Engineer', 'Operations'], geos
 assert.strictEqual(queue.length, 4);
 assert.deepStrictEqual(
   queue.map((item) => item.id),
-  ['engineer__us', 'engineer__uk', 'operations__us', 'operations__uk']
+  ['engineer__us', 'operations__us', 'engineer__uk', 'operations__uk']
 );
 
 assert.deepStrictEqual(splitList(' engineer, ops ,,pilot '), ['engineer', 'ops', 'pilot']);

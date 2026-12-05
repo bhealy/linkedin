@@ -96,12 +96,17 @@
     "diversity recruiter"
   ],
   "geos": [
-    { "id": "ireland", "label": "Ireland", "geoUrn": "101174742" },
-    { "id": "uk", "label": "United Kingdom", "geoUrn": "101165590" },
     { "id": "us", "label": "United States", "geoUrn": "103644278" },
+    { "id": "rwanda", "label": "Rwanda", "geoUrn": "100867946" },
+    { "id": "ghana", "label": "Ghana", "geoUrn": "102120260" },
+    { "id": "kenya", "label": "Kenya", "geoUrn": "100212364" },
+    { "id": "nigeria", "label": "Nigeria", "geoUrn": "100771715" },
+    { "id": "japan", "label": "Japan", "geoUrn": "101355337" },
+    { "id": "uk", "label": "United Kingdom", "geoUrn": "101165590" },
+    { "id": "canada", "label": "Canada", "geoUrn": "101174742" },
+    { "id": "ireland", "label": "Ireland", "geoUrn": "104738515" },
     { "id": "germany", "label": "Germany", "geoUrn": "101282230" },
     { "id": "netherlands", "label": "Netherlands", "geoUrn": "102890719" },
-    { "id": "france", "label": "France", "geoUrn": "105015875" },
-    { "id": "canada", "label": "Canada", "geoUrn": "101174742" }
+    { "id": "france", "label": "France", "geoUrn": "105015875" }
   ]
 }

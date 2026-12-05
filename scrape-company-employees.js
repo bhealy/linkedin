@@ -18,7 +18,7 @@ const {
 
 const LINKEDIN_EMAIL = process.env.LINKEDIN_EMAIL;
 const SEARCH_PLAN_FILE = path.join(__dirname, 'search-plan.json');
-const REQUEST_DELAY_MS = 2000;
+const REQUEST_DELAY_MS = Number(process.env.REQUEST_DELAY_MS) || 5000;
 const MAX_LINKEDIN_PAGES = 25;
 const STATE_VERSION = 1;
 
@@ -123,9 +123,50 @@ async function resolveCompany(page, slug) {
   return company;
 }
 
+function isTransientBrowserError(err) {
+  const msg = String(err?.message || err || '');
+  return /detached frame|navigating frame was detached|target closed|session closed|socket hang up/i.test(
+    msg
+  );
+}
+
+async function replacePage(page) {
+  const browser = page.browser();
+  const next = await browser.newPage();
+  next.setDefaultTimeout(60000);
+  try {
+    await page.close();
+  } catch (err) {
+    console.error(err.stack || err.message);
+  }
+  return next;
+}
+
+async function loadCompanySearchPage(page, url) {
+  let current = page;
+  let lastErr = null;
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    try {
+      await current.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 });
+      return current;
+    } catch (err) {
+      lastErr = err;
+      console.error(err.stack || err.message);
+      if (!isTransientBrowserError(err) || attempt === 3) {
+        throw err;
+      }
+      console.log(`    Retry navigation ${attempt}/3…`);
+      await sleep(2000);
+      current = await replacePage(current);
+    }
+  }
+  throw lastErr;
+}
+
 async function runSearch(page, state, search, employees, seen, paths) {
   let pageNumber = search.nextPage || 1;
   let emptyPages = 0;
+  let currentPage = page;
   search.status = 'in_progress';
   saveState(paths.state, state);
 
@@ -141,13 +182,27 @@ async function runSearch(page, state, search, employees, seen, paths) {
     });
     console.log(`  Page ${pageNumber}: ${url}`);
 
-    await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 });
-    if (page.url().includes('/authwall') || page.url().includes('/checkpoint')) {
-      throw new Error(`LinkedIn redirected to ${page.url()} — stopping. Progress is saved.`);
+    currentPage = await loadCompanySearchPage(currentPage, url);
+    if (currentPage.url().includes('/authwall') || currentPage.url().includes('/checkpoint')) {
+      throw new Error(`LinkedIn redirected to ${currentPage.url()} — stopping. Progress is saved.`);
     }
-    await waitForSearchResults(page);
+    await waitForSearchResults(currentPage);
 
-    const { rows, error, pagination, noResults, blankResults } = await extractPeopleFromPage(page);
+    let extracted;
+    try {
+      extracted = await extractPeopleFromPage(currentPage);
+    } catch (err) {
+      console.error(err.stack || err.message);
+      if (!isTransientBrowserError(err)) {
+        throw err;
+      }
+      console.log('    Retry extract after detached frame…');
+      currentPage = await replacePage(currentPage);
+      currentPage = await loadCompanySearchPage(currentPage, url);
+      await waitForSearchResults(currentPage);
+      extracted = await extractPeopleFromPage(currentPage);
+    }
+    const { rows, error, pagination, noResults, blankResults } = extracted;
     if (error) {
       throw new Error(error);
     }
@@ -195,6 +250,7 @@ async function runSearch(page, state, search, employees, seen, paths) {
 
   search.completedAt = new Date().toISOString();
   saveState(paths.state, state);
+  return currentPage;
 }
 
 async function main() {
@@ -240,6 +296,7 @@ async function main() {
     state.companyId = options.companyId;
   }
   syncSearches(state, queue);
+  saveState(paths.state, state);
 
   const employees = loadEmployeesCsv(paths.csv);
   const seen = new Set(employees.map((row) => row.profileUrl || row.name));
@@ -255,9 +312,13 @@ async function main() {
     process.exit(1);
   }
 
+  console.log(
+    `Queue: ${queue.length} searches (${options.geoIds[0] || 'all'} first). Existing employees: ${employees.length}`
+  );
   const browser = await launchLinkedInBrowser({ headless: process.env.HEADLESS === 'true' });
   try {
-    const page = await browser.newPage();
+    const pages = await browser.pages();
+    let page = pages[0] || (await browser.newPage());
     page.setDefaultTimeout(60000);
     await ensureLoggedIn(page, 'https://www.linkedin.com/feed/');
 
@@ -274,7 +335,7 @@ async function main() {
       if (['completed', 'saturated'].includes(search.status)) {
         continue;
       }
-      await runSearch(page, state, search, employees, seen, paths);
+      page = await runSearch(page, state, search, employees, seen, paths);
       await sleep(REQUEST_DELAY_MS);
     }
 
