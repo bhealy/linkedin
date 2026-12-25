@@ -1007,9 +1007,12 @@ app.post('/api/jobs/cancel', (_req, res) => {
     clearScheduledInboxScan('Cancelled the scheduled slower scan.');
   }
   appendLog('Pause requested…');
+  // The next job may already be running when this fires; only the paused one
+  // may be force-stopped.
+  const pausedJob = currentJob;
   stopJob('SIGTERM');
   setTimeout(() => {
-    if (currentJob) {
+    if (currentJob === pausedJob) {
       stopJob('SIGKILL');
     }
   }, 15000);
