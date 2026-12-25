@@ -420,9 +420,6 @@ async function collectConversationsFromApi(
         collected.set(key, classified);
       }
     }
-    if (parsed.nextCursor) {
-      onCursor?.(parsed.nextCursor, session);
-    }
     if (collected.size > before) {
       const label = oldestActivityLabel(collected.values());
       console.log(
@@ -431,6 +428,10 @@ async function collectConversationsFromApi(
         }`
       );
       onProgress?.([...collected.values()]);
+    }
+    // After onProgress, so a cursor is never saved ahead of its conversations.
+    if (parsed.nextCursor) {
+      onCursor?.(parsed.nextCursor, session);
     }
     if (!parsed.nextCursor) {
       stopReason = 'reached the end of the inbox';
@@ -1235,8 +1236,16 @@ async function main() {
           state.listCursor = cursor;
           state.listQueryId = apiSession.queryId;
           state.mailboxUrn = apiSession.mailboxUrn;
-          saveState(state);
+          // The CSV is written in batches. A saved cursor that is ahead of it
+          // makes the next run skip the conversations still waiting in memory.
+          if (rows.length === persistedAt) {
+            saveState(state);
+          }
         },
+      }).catch((err) => {
+        // A failed request ends the run; keep what it has already listed.
+        persistPause();
+        throw err;
       });
     } else {
       listResult = await collectConversations(page, {
